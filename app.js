@@ -18,6 +18,14 @@ const IC = {
   shuffle: '<path d="M3 7h3.5c2 0 3.3 1 4.3 2.7l2.4 4.6c1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.5 0 2.6-.6 3.5-1.6M14 8.6c.9-1 2-1.6 3.5-1.6H21M18 4l3 3-3 3M18 14l3 3-3 3"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
+  ear: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
+  film: '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>',
+  redo: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  pause: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
 };
 const icon = (n, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const hlKey = w => { const k = w.replace(/……|…|（.*?）|\(.*?\)/g, ''); return k.length === 2 ? new RegExp(k[0] + '(?:个|完|了)?' + k[1], 'g') : new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'); };
@@ -36,6 +44,8 @@ const S = (() => {
   d.done = d.done || {}; d.words = d.words || {}; d.show = d.show || { han: true, py: true, vi: true };
   d.rate = d.rate || 0.8; d.front = d.front || 'han'; d.last = d.last || null;
   d.narr = d.narr || { han: true, py: true, vi: true }; d.stab = d.stab || 'mine';
+  d.fold = d.fold || {}; d.dzp = d.dzp || {};
+  d.dz = Object.assign({ mode: 'han', speed: 1, rep: 1, src: 'yt', cover: true }, d.dz || {});
   return d;
 })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -80,11 +90,11 @@ let zhVoice = null;
 function pickVoice() { try { const vs = speechSynthesis.getVoices(); zhVoice = vs.find(v => /zh[-_]CN/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null; } catch (e) {} }
 try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {}
 let speakToken = 0;
-function say(text, onend) {
+function say(text, onend, rate) {
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[…（）()]/g, ' '));
-    u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = S.rate;
+    const u = new SpeechSynthesisUtterance(text.replace(/[…（）()“”]/g, ' '));
+    u.lang = 'zh-CN'; if (zhVoice) u.voice = zhVoice; u.rate = rate || S.rate;
     if (onend) { u.onend = onend; u.onerror = onend; }
     speechSynthesis.speak(u);
   } catch (e) { toast('Máy này chưa có giọng đọc tiếng Trung'); onend && onend(); }
@@ -132,7 +142,7 @@ function openSettings() {
     <div class="grab"></div>
     <h2>Hiển thị</h2>
     <div class="sw-list">${sw('han', 'Chữ Hán', '汉字')}${sw('py', 'Pinyin', 'pīnyīn')}${sw('vi', 'Tiếng Việt', 'Nghĩa và bản dịch')}</div>
-    <p class="muted small" style="margin:0">Áp dụng cho chú thích tranh, mẫu câu và từ mới. Lời kể có nút 汉字 / Pinyin / Tiếng Việt riêng. Phần bị ẩn hiện thành vạch xám, chạm vào vạch để xem nhanh.</p>
+    <p class="muted small" style="margin:0">Áp dụng cho chú thích tranh, ngữ pháp, từ mới và kịch bản. Lời kể có nút 汉字 / Pinyin / Tiếng Việt riêng. Phần bị ẩn hiện thành vạch xám, chạm vào vạch để xem nhanh.</p>
     <div class="presets">${PRESETS.map(p => `<button class="preset${cur && cur[0] === p[0] ? ' on' : ''}" data-preset="${p[0]}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join('')}</div>
     <div class="field"><span>Tốc độ giọng đọc</span>
       <div class="seg" role="group">${[[0.6, 'Chậm'], [0.8, 'Vừa'], [1, 'Thường']].map(([v, t]) => `<button data-rate="${v}" aria-pressed="${S.rate === v}">${t}</button>`).join('')}</div></div>
@@ -194,22 +204,328 @@ function renderRec(key, blob, dur, live) {
     <div class="rec-row"><button class="pill" data-rec="model">${icon('play')} Nghe giọng mẫu</button><button class="pill" data-rec="del">${icon('trash')} Xoá bản ghi</button></div>`;
 }
 
+/* ---------- folding sections ---------- */
+const FOLD_DEF = { dict: true };
+const isShut = id => (S.fold[id] !== undefined ? S.fold[id] : !!FOLD_DEF[id]);
+const fold = (id, title, body, actions = '', cls = 'card') => `<section class="${cls} fold${isShut(id) ? ' shut' : ''}" data-fold="${id}">
+  <div class="sec-h fold-h"><button class="fold-t" data-foldt="${id}" aria-expanded="${!isShut(id)}"><span class="chev">${icon('next')}</span><h3>${title}</h3></button>${actions}</div>
+  <div class="fold-b">${body}</div></section>`;
+function setFold(id, shut) {
+  S.fold[id] = shut;
+  const el = document.querySelector(`[data-fold="${id}"]`);
+  if (el) { el.classList.toggle('shut', shut); el.querySelector('.fold-t').setAttribute('aria-expanded', !shut); }
+}
+
+/* ---------- grammar ---------- */
+const hlRe = (t, re) => esc(t).replace(new RegExp(re, 'g'), m => `<mark>${m}</mark>`);
+const gramHTML = sc => (sc.grammar || []).map((g, k) => `<div class="gram">
+  <div class="g-h"><span class="g-n">${k + 1}</span><b>${esc(g.t)}</b></div>
+  <div class="g-f nm">${esc(g.f)}</div><p class="g-vi">${esc(g.vi)}</p>
+  ${g.ln.map(n => { const l = sc.script[n]; return `<div class="g-src"><span class="g-lab">Trong lời kể · câu ${n + 1}</span>
+    <div class="row"><span class="han">${hlRe(l[0], g.hl)}</span>${spk(l[0])}</div><span class="py">${esc(l[1])}</span><span class="vi">${esc(l[2])}</span></div>`; }).join('')}
+  <span class="g-lab">Ví dụ</span>
+  <ul class="g-ex">${g.ex.map(([z, p, v]) => `<li><div><span class="han">${hlRe(z, g.hl)}</span><span class="py">${esc(p)}</span><span class="vi">${esc(v)}</span></div>${spk(z)}</li>`).join('')}</ul></div>`).join('');
+
+/* ---------- dictation: text matching ---------- */
+const SYL = new Set('a ai an ang ao ba bai ban bang bao bei ben beng bi bian biao bie bin bing bo bu ca cai can cang cao ce cen ceng cha chai chan chang chao che chen cheng chi chong chou chu chua chuai chuan chuang chui chun chuo ci cong cou cu cuan cui cun cuo da dai dan dang dao de dei den deng di dia dian diao die ding diu dong dou du duan dui dun duo e ei en eng er fa fan fang fei fen feng fo fou fu ga gai gan gang gao ge gei gen geng gong gou gu gua guai guan guang gui gun guo ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun ka kai kan kang kao ke kei ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lue lun luo ma mai man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nuan nue nuo o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong rou ru rua ruan rui run ruo sa sai san sang sao se sen seng sha shai shan shang shao she shei shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ta tai tan tang tao te tei teng ti tian tiao tie ting tong tou tu tuan tui tun tuo wa wai wan wang wei wen weng wo wu xi xia xian xiang xiao xie xin xing xiong xiu xu xuan xue xun ya yan yang yao ye yi yin ying yo yong you yu yuan yue yun za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhei zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo'.split(' '));
+const DIG = '零一二三四五六七八九', DPY = ['ling', 'yi', 'er', 'san', 'si', 'wu', 'liu', 'qi', 'ba', 'jiu'];
+const numZh = n => { n = +n; if (n < 10) return DIG[n]; if (n < 20) return '十' + (n % 10 ? DIG[n % 10] : ''); if (n < 100) return DIG[Math.floor(n / 10)] + '十' + (n % 10 ? DIG[n % 10] : '');
+  if (n < 10000) { const q = Math.floor(n / 1000), b = Math.floor(n % 1000 / 100), r = n % 100; let s = q ? (q === 2 ? '两' : DIG[q]) + '千' : '';
+    if (b) s += (b === 2 && q ? '两' : DIG[b]) + '百'; else if (q && r) s += '零';
+    if (r) s += r < 10 ? (b ? '零' : '') + DIG[r] : (r < 20 && (q || b) ? '一' : '') + numZh(r); return s; }
+  return String(n).split('').map(c => DIG[c]).join(''); };
+const numPy = n => numZh(n).split('').map(c => ({ '十': 'shi', '百': 'bai', '千': 'qian', '两': 'liang' })[c] || DPY[DIG.indexOf(c)]).join(' ');
+const deTone = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/v/g, 'u');
+const hanToks = s => (s.toLowerCase().replace(/(\d+)%/g, (m, d) => '百分之' + numZh(d)).replace(/\d+/g, numZh).match(/[㐀-鿿]|[a-z]+/g) || []);
+// split a letter run into syllables (fewest pieces; letters that fit no syllable become 1-letter pieces)
+function sylSplit(w) {
+  const n = w.length, best = Array(n + 1).fill(null); best[0] = [];
+  for (let i = 0; i < n; i++) {
+    if (!best[i]) continue;
+    for (let L = 1; L <= 6 && i + L <= n; L++) {
+      const piece = w.slice(i, i + L), ok = SYL.has(piece);
+      if (!ok && L > 1) continue;
+      const cand = best[i].concat([[i, i + L, ok]]);
+      const cost = c => c.reduce((a, x) => a + (x[2] ? 1 : 3), 0);
+      if (!best[i + L] || cost(cand) < cost(best[i + L])) best[i + L] = cand;
+    }
+  }
+  return best[n] || [[0, n, false]];
+}
+// pinyin tokens: [{t: toneless, d: display}]
+function pyToks(s, keepTone) {
+  s = s.normalize('NFC').replace(/([a-zA-Zü])[1-5]/g, '$1').replace(/\d+/g, d => ' ' + numPy(d) + ' ');
+  const out = [];
+  for (const w of s.match(/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêńňǹ]+/g) || []) {
+    const plain = Array.from(w).map(c => deTone(c)[0] || c).join('');
+    for (const [a, b] of sylSplit(plain)) out.push({ t: plain.slice(a, b), d: keepTone ? Array.from(w).slice(a, b).join('') : plain.slice(a, b) });
+  }
+  return out;
+}
+// longest common subsequence: returns matched index pairs
+function lcs(A, B) {
+  const n = A.length, m = B.length, T = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = A[i] === B[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+  const pairs = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (A[i] === B[j]) { pairs.push([i, j]); i++; j++; } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++; }
+  return pairs;
+}
+function dzCheck(line, input, mode) {
+  const ans = mode === 'py' ? pyToks(line.py, true) : hanToks(line.zh).map(t => ({ t, d: t }));
+  const usr = mode === 'py' ? pyToks(input) : hanToks(input).map(t => ({ t, d: t }));
+  const pairs = lcs(ans.map(x => x.t), usr.map(x => x.t));
+  const okA = new Set(pairs.map(p => p[0])), okU = new Set(pairs.map(p => p[1]));
+  const extra = usr.filter((x, j) => !okU.has(j)).map(x => x.d);
+  return { ans, ok: okA, extra, perfect: okA.size === ans.length && !extra.length, n: ans.length };
+}
+
+/* ---------- YouTube player (for original audio) ---------- */
+function ytApi() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  if (ytApi.p) return ytApi.p;
+  ytApi.p = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev && prev(); res(); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { ytApi.p = null; rej(new Error('offline')); };
+    document.head.appendChild(s);
+    setTimeout(() => { if (!(window.YT && window.YT.Player)) { ytApi.p = null; rej(new Error('timeout')); } }, 12000);
+  });
+  return ytApi.p;
+}
+
+/* ---------- dictation engine (used in a scene and in the Nghe chép tab) ---------- */
+let D = null;
+function dzStop() {
+  if (!D) return;
+  clearInterval(D.ytT); clearTimeout(D.repT); clearTimeout(D.hintT);
+  try { D.yt && D.yt.pauseVideo && D.yt.pauseVideo(); } catch (e) {}
+  try { speechSynthesis.cancel(); } catch (e) {}
+}
+function dzStore() { return S.dzp[D.key] || (S.dzp[D.key] = { i: 0, ok: {} }); }
+// cfg: {key, lines:[{zh,py,vi,a,b}], video, host (element), title}
+function dzMount(cfg) {
+  dzStop();
+  const webOK = /^https?:$/.test(location.protocol) && location.origin !== 'null';
+  const hasYt = webOK && !!(cfg.video && cfg.lines.every(l => l.a !== undefined));
+  D = { ...cfg, hasYt, yt: null, ytReady: false, order: null, pos: 0, input: '', res: null, hints: 0, shown: false };
+  const st = dzStore();
+  D.order = cfg.lines.map((l, k) => k);
+  D.pos = Math.min(st.i || 0, D.order.length);
+  const src = hasYt && S.dz.src === 'yt';
+  cfg.host.innerHTML = `<div class="dz">
+    ${hasYt ? `<div class="yt-wrap${S.dz.cover ? ' covered' : ''}" ${src ? '' : 'hidden'}><div id="ytHost"></div>
+      <div class="yt-cover"><span>Video đang được che để không lộ phụ đề</span><button class="pill" data-dz="uncover">${icon('eye')} Hiện video</button></div></div>` : ''}
+    <div class="dz-opts">
+      ${hasYt ? `<div class="seg" role="group" aria-label="Nguồn âm thanh">${[['yt', 'Giọng video'], ['tts', 'Giọng máy']].map(([k, t]) => `<button data-dzsrc="${k}" aria-pressed="${(src ? 'yt' : 'tts') === k}">${t}</button>`).join('')}</div>` : `<span class="muted small">Âm thanh: giọng máy đọc${!webOK && cfg.video ? ' (giọng video chỉ phát được khi mở app bằng link https, ví dụ GitHub Pages)' : ''}</span>`}
+      <div class="seg" role="group" aria-label="Kiểu gõ">${[['han', '汉字'], ['py', 'Pinyin']].map(([k, t]) => `<button data-dzmode="${k}" aria-pressed="${S.dz.mode === k}">${t}</button>`).join('')}</div>
+      <label class="dz-rep"><span>Phát</span><select class="select" id="dzRep">${[1, 2, 3].map(n => `<option value="${n}"${S.dz.rep === n ? ' selected' : ''}>${n} lần</option>`).join('')}</select></label>
+      ${hasYt ? `<button class="pill dz-cv" data-dz="cover" ${S.dz.cover || !src ? 'hidden' : ''}>Che video</button>` : ''}
+    </div>
+    <div class="dz-spd">
+      <div class="dz-spd-r"><span class="lbl">Tốc độ</span><button class="tp-mini" data-dzstep="-1" aria-label="Chậm hơn">−</button>
+        <input type="range" id="dzSpd" min="0.3" max="1.5" step="0.05" value="${S.dz.speed}" aria-label="Tốc độ phát">
+        <button class="tp-mini" data-dzstep="1" aria-label="Nhanh hơn">+</button><b id="dzSpdV">${spdTxt(S.dz.speed)}</b></div>
+      <div class="dz-chips">${SPD_PRESETS.map(v => `<button data-dzspd="${v}" aria-pressed="${Math.abs(S.dz.speed - v) < .001}">${v}×</button>`).join('')}</div>
+      <small class="muted" id="dzRateNote" hidden></small>
+    </div>
+    <p class="dz-hint" id="dzHint" hidden></p>
+    <div id="dzBody"></div></div>`;
+  if (hasYt) dzYt();
+  dzRender();
+}
+function dzYt() {
+  if (!D.hasYt || S.dz.src !== 'yt' || D.yt) return;
+  const d0 = D;
+  ytApi().then(() => {
+    if (D !== d0 || !document.getElementById('ytHost')) return;
+    D.yt = new YT.Player('ytHost', { videoId: D.video, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3, fs: 0, origin: location.origin },
+      events: {
+        onReady: () => { if (D === d0) D.ytReady = true; },
+        onError: e => {
+          if (D !== d0) return;
+          D.ytFail = true; clearInterval(D.ytT); clearTimeout(D.hintT);
+          dzHint(`YouTube không cho phát video ở đây (mã lỗi ${e.data}). Tạm dùng giọng máy; thử lại khi mở app bằng link GitHub Pages.`);
+          document.querySelectorAll('[data-dzsrc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dzsrc === 'tts'));
+          const b = document.getElementById('dzPlay'); b && b.classList.remove('on');
+        },
+        onStateChange: e => {
+          if (D !== d0 || e.data !== 1) return;
+          setTimeout(rateNote, 300);
+          clearTimeout(D.hintT); if (D.peek) { D.peek = false; dzHint(''); const w = document.querySelector('.yt-wrap'); w && w.classList.toggle('covered', S.dz.cover); }
+        },
+      } });
+  }).catch(() => {
+    if (D !== d0) return;
+    D.ytFail = true; toast('Không tải được video (cần có mạng). Tạm dùng giọng máy.');
+    document.querySelectorAll('[data-dzsrc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.dzsrc === 'tts'));
+    const w = document.querySelector('.yt-wrap'); if (w) w.hidden = true;
+  });
+}
+const dzLine = () => D.lines[D.order[D.pos]];
+const SPD_PRESETS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25];
+const spdTxt = v => (+v).toFixed(2).replace(/0$/, '') + '×';
+function setSpeed(v, live) {
+  v = Math.round(Math.min(1.5, Math.max(0.3, +v)) * 20) / 20; S.dz.speed = v;
+  const r = document.getElementById('dzSpd'); if (r && +r.value !== v) r.value = v;
+  const t = document.getElementById('dzSpdV'); if (t) t.textContent = spdTxt(v);
+  document.querySelectorAll('[data-dzspd]').forEach(x => x.setAttribute('aria-pressed', Math.abs(+x.dataset.dzspd - v) < .001));
+  if (live && D && D.yt && D.ytReady) { try { if (D.yt.getPlayerState() === 1) { D.yt.setPlaybackRate(v); setTimeout(rateNote, 400); } } catch (e) {} }
+}
+function rateNote() {
+  const n = document.getElementById('dzRateNote'); if (!n || !D || !D.yt) return;
+  let r = S.dz.speed; try { r = D.yt.getPlaybackRate(); } catch (e) {}
+  const off = Math.abs(r - S.dz.speed) > .01;
+  n.hidden = !off; if (off) n.textContent = `Giọng video đang phát ở ${spdTxt(r)} vì YouTube chỉ cho một số mức tốc độ. Giọng máy thì chỉnh được mọi mức.`;
+}
+function dzPlay() {
+  if (!D || D.pos >= D.order.length) return;
+  clearInterval(D.ytT); clearTimeout(D.repT);
+  const l = dzLine(), reps = S.dz.rep || 1, spd = S.dz.speed;
+  const btn = document.getElementById('dzPlay'); btn && btn.classList.add('on');
+  const done = () => { const b = document.getElementById('dzPlay'); b && b.classList.remove('on'); };
+  let n = 0;
+  if (D.hasYt && S.dz.src === 'yt' && !D.ytFail) {
+    if (!D.ytReady) { toast('Video đang tải, thử lại sau giây lát'); done(); return; }
+    const p = D.yt, a = l.a / 1000, b = l.b / 1000;
+    const once = () => {
+      try { p.setPlaybackRate(spd); p.seekTo(Math.max(0, a - 0.12), true); p.playVideo(); } catch (e) {}
+      clearTimeout(D.hintT);
+      D.hintT = setTimeout(() => {
+        let s = 1; try { s = p.getPlayerState(); } catch (e) {}
+        if (s === 1) return;
+        // usually a YouTube ad, or iPhone waiting for a first tap on the video: show the video so it can be handled
+        D.peek = true; const w = document.querySelector('.yt-wrap'); w && w.classList.remove('covered');
+        dzHint('Video đang chạy quảng cáo hoặc đang chờ bạn chạm ▶. Đợi hết quảng cáo (hoặc bấm "Bỏ qua quảng cáo") thì câu sẽ tự phát. Nếu video đứng yên, chạm ▶ trên video một lần. Sau lần đầu, nút Nghe sẽ phát ngay.');
+      }, 2500);
+      clearInterval(D.ytT);
+      D.ytT = setInterval(() => {
+        let t = 0; try { t = p.getCurrentTime(); } catch (e) {}
+        if (t >= b + 0.15) {
+          clearInterval(D.ytT); try { p.pauseVideo(); } catch (e) {}
+          if (++n < reps) D.repT = setTimeout(once, 800); else done();
+        }
+      }, 50);
+    };
+    once();
+  } else {
+    const once = () => say(l.zh, () => { if (++n < reps) D.repT = setTimeout(once, 700); else done(); }, Math.max(0.4, 0.95 * spd));
+    once();
+  }
+}
+function dzHint(msg) { const h = document.getElementById('dzHint'); if (!h) return; h.textContent = msg || ''; h.hidden = !msg; }
+const dzMark = st => `<span class="dz-st s${st || 0}" aria-hidden="true"></span>`;
+function dzRender() {
+  const box = document.getElementById('dzBody'); if (!box) return;
+  const st = dzStore(), N = D.order.length;
+  if (D.pos >= N) { dzSummary(box); return; }
+  const k = D.order[D.pos], l = D.lines[k], r = D.res;
+  const solved = r && (r.perfect || D.shown);
+  const doneN = Object.keys(st.ok).length;
+  let fb = '';
+  if (r && r.perfect) fb = `<div class="dz-fb good"><div class="dz-score">${icon('check')} ${D.hints ? `Đúng (có ${D.hints} gợi ý)` : 'Chính xác!'}</div></div>`;
+  else if (r) {
+    const toks = r.ans.map((x, j) => r.ok.has(j) ? `<span class="tk ok">${esc(x.d)}</span>` : D.shown ? `<span class="tk rev">${esc(x.d)}</span>` : `<span class="tk miss">${S.dz.mode === 'py' ? '•••' : '＿'}</span>`).join(S.dz.mode === 'py' ? ' ' : '');
+    fb = `<div class="dz-fb${r.perfect ? ' good' : ''}"><div class="dz-toks${S.dz.mode === 'py' ? ' py-t' : ''}">${toks}</div>
+      ${r.extra.length ? `<div class="dz-extra">Thừa hoặc sai: ${r.extra.map(x => `<s>${esc(x)}</s>`).join(' ')}</div>` : ''}
+      <div class="dz-score">${D.shown ? `Đáp án · bạn đúng ${r.ok.size}/${r.n}` : `Đúng ${r.ok.size}/${r.n} ${S.dz.mode === 'py' ? 'âm tiết' : 'chữ'}`}</div></div>`;
+  }
+  box.innerHTML = `
+    <div class="dz-top"><span class="dz-count">Câu ${D.pos + 1}/${N}</span><span class="muted small">Đã làm ${doneN}/${D.lines.length}</span></div>
+    <div class="bar-track"><div class="bar-fill seal-c" style="width:${D.pos / N * 100}%"></div></div>
+    <div class="dz-play-row"><button class="dz-play" id="dzPlay" data-dz="play" aria-label="Nghe câu này">${icon('spk')}<span>Nghe</span></button>
+      <span class="muted small">Ctrl: nghe lại · Enter: kiểm tra</span></div>
+    ${solved ? '' : `<textarea id="dzIn" class="dz-in" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${S.dz.mode === 'py' ? 'Gõ pinyin, không cần dấu (vd: zao shang qi dian le)' : 'Gõ chữ Hán bạn nghe được…'}">${esc(D.input)}</textarea>`}
+    ${fb}
+    ${solved ? `<div class="dz-ans"><div class="row"><span class="han nm">${esc(l.zh)}</span>${spk(l.zh)}</div><span class="py nm">${esc(l.py)}</span><span class="vi nm">${esc(l.vi)}</span>
+      ${l.a !== undefined && D.video ? `<a class="tlink" href="https://www.youtube.com/watch?v=${D.video}&t=${Math.floor(l.a / 1000)}s" target="_blank" rel="noopener">▸ ${fmt(l.a / 1000)} trong video</a>` : ''}</div>
+      <button class="btn primary" data-dz="next">${D.pos + 1 < N ? 'Câu tiếp ›' : 'Xem kết quả'}</button>`
+    : `<div class="dz-btns"><button class="btn primary" data-dz="check">${icon('check')} Kiểm tra</button>
+      <button class="pill" data-dz="hint">${icon('bulb')} Gợi ý</button><button class="pill" data-dz="show">${icon('eye')} Đáp án</button><button class="pill" data-dz="skip">Bỏ qua ›</button></div>`}
+    <details class="dz-list"><summary>${icon('list')} Danh sách câu</summary><ol>${D.lines.map((x, j) => `<li><button data-dzjump="${j}" class="${D.order[D.pos] === j ? 'cur' : ''}">${dzMark(st.ok[j])}<span class="${st.ok[j] ? 'han nm' : 'muted'}">${st.ok[j] ? esc(x.zh) : 'Câu ' + (j + 1) + ' – chưa làm'}</span></button></li>`).join('')}</ol></details>`;
+  const ta = document.getElementById('dzIn');
+  if (ta) ta.addEventListener('input', () => { D.input = ta.value; });
+}
+function dzSummary(box) {
+  const st = dzStore(), vals = D.lines.map((l, j) => st.ok[j] || 0);
+  const c1 = vals.filter(v => v === 1).length, c2 = vals.filter(v => v === 2).length, c3 = vals.filter(v => v === 3).length, c0 = vals.filter(v => !v).length;
+  box.innerHTML = `<div class="dz-sum"><div class="seal" style="width:56px;height:56px">${icon('check')}</div>
+    <h3>Xong phần này!</h3>
+    <div class="dz-legend"><span>${dzMark(1)} Đúng ngay: <b>${c1}</b></span><span>${dzMark(2)} Cần gợi ý: <b>${c2}</b></span><span>${dzMark(3)} Xem đáp án: <b>${c3}</b></span>${c0 ? `<span>${dzMark(0)} Bỏ qua: <b>${c0}</b></span>` : ''}</div>
+    <div class="dz-btns"><button class="btn soft" data-dz="restart">${icon('redo')} Làm lại từ đầu</button>${c2 + c3 + c0 ? `<button class="btn primary" data-dz="wrong">Làm lại câu chưa đúng (${c2 + c3 + c0})</button>` : ''}</div></div>
+    <div class="dz-full"><div class="sec-h" style="margin:4px 0 6px"><h3>Toàn bộ lời thoại</h3></div>
+    <ol class="script">${D.lines.map((l, j) => `<li class="line"><div><span class="han nm">${dzMark(st.ok[j])} ${esc(l.zh)}</span><span class="py nm">${esc(l.py)}</span><span class="vi nm">${esc(l.vi)}</span></div><button class="spk" data-dzjump="${j}" aria-label="Làm lại câu ${j + 1}">${icon('redo')}</button></li>`).join('')}</ol></div>`;
+}
+function dzAct(a) {
+  const st = dzStore(), k = D.order[D.pos];
+  if (a === 'play') { dzHint(''); dzPlay(); return; }
+  if (a === 'check') {
+    const ta = document.getElementById('dzIn'); D.input = ta ? ta.value : D.input;
+    if (!D.input.trim()) { toast('Hãy gõ câu bạn nghe được'); ta && ta.focus(); return; }
+    D.res = dzCheck(D.lines[k], D.input, S.dz.mode);
+    if (D.res.perfect) { st.ok[k] = D.hints ? 2 : 1; save(); }
+    dzRender();
+    if (!D.res.perfect) { const t = document.getElementById('dzIn'); t && t.focus(); }
+    return;
+  }
+  if (a === 'hint') {
+    const ta = document.getElementById('dzIn'); D.input = ta ? ta.value : D.input;
+    const r = dzCheck(D.lines[k], D.input, S.dz.mode);
+    let j = 0; while (j < r.ans.length && r.ok.has(j)) j++;
+    if (j >= r.ans.length) { dzAct('check'); return; }
+    D.hints++;
+    const pre = r.ans.slice(0, j + 1).map(x => x.d);
+    D.input = S.dz.mode === 'py' ? pre.map(deTone).join(' ') + ' ' : pre.join('');
+    D.res = null; dzRender();
+    const t = document.getElementById('dzIn'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    return;
+  }
+  if (a === 'show') { D.shown = true; D.res = dzCheck(D.lines[k], D.input, S.dz.mode); if (!D.res.perfect) { st.ok[k] = 3; save(); } dzRender(); return; }
+  if (a === 'skip' || a === 'next') {
+    D.pos++; D.input = ''; D.res = null; D.hints = 0; D.shown = false;
+    if (D.order.length === D.lines.length) { st.i = D.pos >= D.order.length ? 0 : D.pos; save(); }
+    dzRender();
+    if (D.pos < D.order.length) { dzPlay(); const t = document.getElementById('dzIn'); t && t.focus({ preventScroll: true }); }
+    return;
+  }
+  if (a === 'restart') { D.order = D.lines.map((l, j) => j); D.pos = 0; st.i = 0; save(); D.input = ''; D.res = null; D.hints = 0; D.shown = false; dzRender(); return; }
+  if (a === 'wrong') { D.order = D.lines.map((l, j) => j).filter(j => st.ok[j] !== 1); D.pos = 0; D.input = ''; D.res = null; D.hints = 0; D.shown = false; dzRender(); return; }
+  if (a === 'uncover' || a === 'cover') {
+    S.dz.cover = a === 'cover'; save();
+    const w = document.querySelector('.yt-wrap'); w && w.classList.toggle('covered', S.dz.cover);
+    const c = document.querySelector('.dz-cv'); if (c) c.hidden = S.dz.cover;
+  }
+}
+function dzJump(j) {
+  dzStop(); D.order = D.lines.map((l, x) => x); D.pos = j; D.input = ''; D.res = null; D.hints = 0; D.shown = false;
+  dzRender(); const h = document.querySelector('.dz'); h && h.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+// progress helpers
+const dzDone = key => Object.keys((S.dzp[key] || {}).ok || {}).length;
+const dzGood = key => Object.values((S.dzp[key] || {}).ok || {}).filter(v => v === 1 || v === 2).length;
+const trLines = ep => (ep.transcript || []).map(([a, b, zh, py, vi]) => ({ a, b, zh, py, vi }));
+const sceneDzLines = (sc, stab) => (stab === 'orig' && sc.orig ? sc.orig.map(([zh, py, vi, t, a, b]) => ({ zh, py, vi, a, b })) : sc.script.map(([zh, py, vi]) => ({ zh, py, vi })));
+
 /* ---------- views ---------- */
 const V = { view: 'home', ep: null, scene: 0, cards: null };
 const main = () => $('#main');
 function setTop(title, sub, back) {
+  V.back = back || null;
   $('#tbBack').hidden = !back;
   $('#tbSpacer').hidden = !!back;
   $('#tbTitle').innerHTML = `<b class="nm">${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
 }
 function setTab(t) { document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false')); }
 function go(view, opts = {}) {
-  stopSpeech(); stopRec();
+  stopSpeech(); stopRec(); dzStop(); D = null; tpClose();
   Object.assign(V, { view }, opts);
   if (view === 'home') renderHome();
   else if (view === 'scene') renderScene(opts.dir);
   else if (view === 'cards') renderCards();
   else if (view === 'stats') renderStats();
+  else if (view === 'dict') renderDict();
+  else if (view === 'script') renderScript();
   if (!opts.keepScroll) window.scrollTo(0, 0);
 }
 
@@ -233,10 +549,15 @@ function renderHome() {
           </span></span>
       </button>`; }).join('')}
     <div class="card"><div class="sec-h"><h3>Cách học mỗi cảnh</h3></div>
-      <ol class="howto"><li>Mở cảnh, bấm “Nghe cả đoạn” vài lần.</li><li>Bấm <b>Aa</b> → “Luyện nói” để ẩn chữ, nhìn tranh và số để nói lại.</li><li>Ghi âm giọng mình, nghe lại so với giọng mẫu.</li><li>Ôn từ mới ở tab Thẻ từ, đánh dấu từ đã thuộc.</li></ol></div>
+      <ol class="howto"><li>Mở cảnh, bấm “Nghe cả đoạn” vài lần, đọc phần Ngữ pháp.</li><li>Mở mục <b>Nghe chép</b> trong cảnh, nghe và gõ lại từng câu.</li><li>Bấm <b>Aa</b> → “Luyện nói” để ẩn chữ, nhìn tranh và số để nói lại. Ghi âm, nghe lại so với giọng mẫu.</li><li>Tab <b>Nghe chép</b>: chép chính tả toàn bộ lời thoại video. Tab <b>Kịch bản</b>: kịch bản để quay video luyện nói.</li><li>Ôn từ mới ở tab Thẻ từ, đánh dấu từ đã thuộc.</li></ol></div>
   </div>`;
 }
 
+function dzStartHTML(ep, sc) {
+  const lines = sceneDzLines(sc, S.stab), key = `${ep.id}:${sc.key}:dz:${S.stab}`, g = dzGood(key);
+  return `<p class="muted small" style="margin:0 0 10px">Nghe từng câu của <b>${S.stab === 'orig' && sc.orig ? 'Lời thoại gốc (giọng video)' : 'Lời kể theo tranh (giọng máy)'}</b> rồi gõ lại bằng chữ Hán hoặc pinyin. Đổi tab ở mục Lời kể để chép phần còn lại.</p>
+    <div class="dz-start"><button class="btn primary" data-dzscene>${icon('ear')} ${dzDone(key) ? 'Tiếp tục' : 'Bắt đầu'} nghe chép · ${lines.length} câu</button>${dzDone(key) ? `<span class="muted small">Đúng ${g}/${lines.length}</span>` : ''}</div>`;
+}
 function renderScene(dir) {
   const ep = V.ep, i = V.scene, sc = ep.scenes[i], total = ep.scenes.length;
   S.last = { ep: ep.id, scene: i }; save();
@@ -249,24 +570,26 @@ function renderScene(dir) {
       <div class="t"><h2 class="han">${esc(sc.zh)}</h2><div class="sub"><span class="py">${esc(sc.py)}</span><span class="vi">${esc(sc.vi)}</span></div></div></div>
     <figure class="pic">${artHTML(sc.art)}</figure>
     <ol class="legend">${sc.labels.map(([n, zh, py, vi]) => `<li><span class="n">${n}</span><span class="t"><span class="han">${esc(zh)}</span><span class="py">${esc(py)}</span><span class="vi">${esc(vi)}</span></span></li>`).join('')}</ol>
-    <section class="card"><div class="sec-h"><h3>Lời kể</h3><button class="pill" id="playAll">${icon('play')} Nghe cả đoạn</button></div>
+    <div class="fold-all"><button class="pill" data-foldall="0">Mở hết</button><button class="pill" data-foldall="1">Thu gọn hết</button></div>
+    ${fold('narr', 'Lời kể', `
       ${sc.orig ? `<div class="seg stabs" role="tablist">${[['mine', 'Lời kể theo tranh'], ['orig', 'Lời thoại gốc']].map(([k, t]) => `<button role="tab" data-stab="${k}" aria-pressed="${S.stab === k}" aria-selected="${S.stab === k}">${t}</button>`).join('')}</div>` : ''}
       ${narrBar()}
       <ul class="script${narrCls()}" id="scriptList">${linesHTML(sc, ep)}</ul>
       <p class="muted small orig-note" ${S.stab === 'orig' && sc.orig ? '' : 'hidden'} style="margin:8px 0 0">Lời thoại gốc của kênh ${esc(ep.source)}. Bấm ▸ để nghe đúng đoạn trong video.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <a class="pill" href="https://www.youtube.com/watch?v=${ep.video}&t=${sc.t}s" target="_blank" rel="noopener" style="text-decoration:none">Xem video ▸ ${fmt(sc.t)}</a>
-      </div></section>
-    <section class="card rec"><div class="sec-h" style="margin:0"><h3>Ghi âm luyện nói</h3></div><div id="recBox" class="rec" data-key="${dk}"></div></section>
-    <section class="card"><div class="sec-h"><h3>Mẫu câu</h3></div><div class="stack" style="gap:8px">
-      ${sc.patterns.map(([f, zh, py, vi]) => `<div class="pat"><span class="f nm">${esc(f)}</span><div class="row"><span class="han">${esc(zh)}</span>${spk(zh)}</div><span class="py">${esc(py)}</span><span class="vi">${esc(vi)}</span></div>`).join('')}</div></section>
-    <section><div class="sec-h"><h3>Từ mới · ${sc.vocab.length}</h3><span class="muted small">Mỗi câu mở rộng từ câu trước</span></div>
+        <button class="pill" data-toscript="${i}">${icon('film')} Kịch bản quay video</button>
+      </div>`, `<button class="pill" id="playAll">${icon('play')} Nghe cả đoạn</button>`)}
+    ${fold('dict', 'Nghe chép', `<div id="dzScene">${dzStartHTML(ep, sc)}</div>`)}
+    ${fold('rec', 'Ghi âm luyện nói', `<div id="recBox" class="rec" data-key="${dk}"></div>`, '', 'card rec')}
+    ${sc.grammar ? fold('gram', `Ngữ pháp · ${sc.grammar.length}`, `<div class="stack" style="gap:12px">${gramHTML(sc)}</div>`) : ''}
+    ${fold('vocab', `Từ mới · ${sc.vocab.length}`, `<p class="muted small" style="margin:-4px 0 10px">Mỗi câu mở rộng từ câu trước</p>
       <div class="words">${sc.vocab.map(([zh, py, vi, steps], k) => { const wk = wordKey(ep, sc, k), kn = S.words[wk] === 'known'; return `
         <div class="word${kn ? ' known' : ''}" data-wk="${wk}">
           <div class="w-top"><span class="han big">${esc(zh)}</span><span class="info"><span class="py">${esc(py)}</span><span class="vi">${esc(vi)}</span></span>
             ${spk(zh.replace(/[（(].*?[)）]/g, ''), zh)}<button class="know${kn ? ' on' : ''}" data-know="${wk}" aria-pressed="${kn}">${icon('check')}${kn ? 'Đã thuộc' : 'Thuộc?'}</button></div>
           ${stepsHTML(zh, steps)}
-        </div>`; }).join('')}</div></section>
+        </div>`; }).join('')}</div>`, '', 'plain')}
     <button class="btn ${done ? 'jade' : 'sun'}" data-done="${dk}">${icon('check')} ${done ? 'Đã luyện xong cảnh này' : 'Đánh dấu đã luyện xong'}</button>
     <div class="pager">
       <button class="btn soft" data-goto="${i - 1}" ${i === 0 ? 'disabled style="opacity:.4"' : ''}>‹ Cảnh trước</button>
@@ -328,6 +651,11 @@ function renderCards() {
 }
 
 /* Stats */
+function dzEpGood(ep) {
+  const got = new Set(), parts = [{ key: 'all', from: 0 }, ...(ep.parts || [])];
+  for (const p of parts) { const ok = (S.dzp[`${ep.id}:dz:${p.key}`] || {}).ok || {}; for (const [j, v] of Object.entries(ok)) if (v === 1 || v === 2) got.add(p.from + +j); }
+  return got.size;
+}
 async function renderStats() {
   setTab('stats'); setTop('Tiến độ', 'Lưu ngay trên máy này', false);
   const keys = await DB.keys();
@@ -336,11 +664,154 @@ async function renderStats() {
       <div style="display:flex;gap:12px;align-items:center"><div class="seal">${ep.no}</div><div><b class="han" style="font-size:19px">${esc(ep.zh)}</b><div class="muted small">${esc(ep.vi)}</div></div></div>
       <div class="stat-row"><span>Cảnh đã luyện</span><span class="bar-track"><span class="bar-fill seal-c" style="display:block;width:${st.done / st.scenes * 100}%"></span></span><span>${st.done}/${st.scenes}</span></div>
       <div class="stat-row"><span>Từ đã thuộc</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${st.known / st.words * 100}%"></span></span><span>${st.known}/${st.words}</span></div>
+      ${ep.transcript ? (() => { const n = ep.transcript.length, g = dzEpGood(ep); return `<div class="stat-row"><span>Chép video</span><span class="bar-track"><span class="bar-fill" style="display:block;background:var(--seal);width:${g / n * 100}%"></span></span><span>${g}/${n}</span></div>`; })() : ''}
+      <div class="stat-row"><span>Chép cảnh</span><span class="bar-track"><span class="bar-fill" style="display:block;background:var(--jade);width:${ep.scenes.filter(s => dzGood(`${ep.id}:${s.key}:dz:mine`) === s.script.length).length / st.scenes * 100}%"></span></span><span>${ep.scenes.filter(s => dzGood(`${ep.id}:${s.key}:dz:mine`) === s.script.length).length}/${st.scenes}</span></div>
       <div class="stat-row"><span>Bản ghi âm</span><span class="bar-track"><span class="bar-fill" style="display:block;background:var(--sun);width:${recs / st.scenes * 100}%"></span></span><span>${recs}/${st.scenes}</span></div>
       <ul class="scene-list">${ep.scenes.map((s, k) => { const d = S.done[`${ep.id}:${s.key}`]; return `<li><span class="chk${d ? ' on' : ''}">${d ? icon('check', 'icon') : ''}</span><button class="pill" style="border:0;padding:2px 0;background:none" data-open="${ep.id}:${k}"><span class="muted">Cảnh ${k + 1}</span>&nbsp;<span class="han nm">${esc(s.zh)}</span></button></li>`; }).join('')}</ul>
       <div class="confirm" data-reset="${ep.id}"><button class="pill" data-ask>${icon('trash')} Xoá tiến độ & ghi âm của tập</button></div>
     </div>`; }).join('')}
     <p class="muted small">Tiến độ và bản ghi âm chỉ lưu trên máy này. Xoá dữ liệu Safari hoặc gỡ app sẽ mất tiến độ.</p></div>`;
+}
+
+/* ---------- video script (Kịch bản quay video) ---------- */
+const CIRC = '①②③④⑤⑥⑦⑧⑨';
+function vocabCue(sc, w) {
+  const base = w.replace(/（.*?）|\(.*?\)|……|…/g, '');
+  const lab = sc.labels.find(l => l[1].includes(base) || base.includes(l[1].replace(/\s.*$/, '')));
+  return lab ? `Chỉ ${CIRC[lab[0] - 1]} trên tranh` : 'Nói chậm, rõ từng chữ';
+}
+// flat list of what to say, in order: {part, cue, zh, py, vi, word?}
+function scriptRows(sc) {
+  const v = sc.video, rows = [];
+  v.open.forEach((l, k) => rows.push({ part: 'A', cue: k === 0 ? 'Vẫy tay chào' : 'Chỉ vào tranh', zh: l[0], py: l[1], vi: l[2] }));
+  sc.script.forEach((l, k) => rows.push({ part: 'A', cue: v.cues[k], zh: l[0], py: l[1], vi: l[2] }));
+  rows.push({ part: 'A', cue: 'Chuyển phần', zh: v.mid[0], py: v.mid[1], vi: v.mid[2] });
+  sc.vocab.forEach(([w, py, vi, steps]) => {
+    const say = w.replace(/（.*?）|\(.*?\)/g, '');
+    rows.push({ part: 'B', word: true, cue: vocabCue(sc, w) + ' · đọc 2 lần', zh: `${say} · ${say}`, py: `${py} · ${py}`, vi });
+    steps.forEach(s => rows.push({ part: 'B', cue: s[3], zh: s[0], py: s[1], vi: s[2] }));
+  });
+  v.close.forEach((l, k) => rows.push({ part: 'C', cue: k === v.close.length - 1 ? 'Vẫy tay tạm biệt' : 'Cười, nhìn camera', zh: l[0], py: l[1], vi: l[2] }));
+  return rows;
+}
+const estSec = rows => Math.round(rows.reduce((a, r) => a + r.zh.replace(/[^一-鿿]/g, '').length * 0.32 + 1.2, 0));
+function renderScript() {
+  setTab('script');
+  if (!V.scr) V.scr = { ep: (S.last && S.last.ep) || (EPS[0] && EPS[0].id), i: (S.last && S.last.scene) || 0 };
+  const ep = epById(V.scr.ep) || EPS[0], i = Math.min(V.scr.i, ep.scenes.length - 1), sc = ep.scenes[i];
+  setTop('Kịch bản quay video', `${ep.zh} · Cảnh ${i + 1}`, false);
+  const rows = scriptRows(sc), A = rows.filter(r => r.part === 'A'), C = rows.filter(r => r.part === 'C');
+  const row = (r, n) => `<li class="sr"><span class="sr-n">${n}</span><div class="sr-b"><span class="sr-cue">${esc(r.cue)}</span>
+    <span class="han">${esc(r.zh)}</span><span class="py">${esc(r.py)}</span><span class="vi">${esc(r.vi)}</span></div>${spk(r.zh.split(' · ')[0])}</li>`;
+  let n = 0;
+  const vocabBlocks = sc.vocab.map(([w, py, vi, steps]) => {
+    const say = w.replace(/（.*?）|\(.*?\)/g, '');
+    return `<div class="sb-w"><div class="w-top"><span class="han big">${esc(w)}</span><span class="info"><span class="py">${esc(py)}</span><span class="vi">${esc(vi)}</span></span>${spk(say)}</div>
+      <p class="sr-cue" style="margin:0">${esc(vocabCue(sc, w))} · đọc từ 2 lần (chậm, rồi bình thường), sau đó nói từng bước:</p>${stepsHTML(w, steps)}</div>`;
+  }).join('');
+  main().innerHTML = `<div class="stack">
+    ${EPS.length > 1 ? `<select class="select" id="scrEp" aria-label="Tập">${EPS.map(e => `<option value="${e.id}"${e.id === ep.id ? ' selected' : ''}>EP${String(e.no).padStart(2, '0')} · ${esc(e.zh)}</option>`).join('')}</select>` : ''}
+    <nav class="dots" aria-label="Chọn cảnh" style="padding-bottom:0">${ep.scenes.map((s, k) => `<button class="dot" data-scr="${k}" aria-current="${k === i}" aria-label="Cảnh ${k + 1}">${k + 1}</button>`).join('')}</nav>
+    <div class="card scr-head"><span class="thumb">${artHTML(sc.art)}</span>
+      <div><span class="eyebrow">Cảnh ${i + 1} · khoảng ${Math.max(1, Math.round(estSec(rows) * 1.3 / 60))} phút</span><h2 class="han nm">${esc(sc.zh)}</h2><span class="muted small">${esc(sc.vi)}</span>
+      <div class="scr-btns"><button class="btn primary" data-prompt>${icon('film')} Nhắc chữ khi quay</button><button class="pill" data-scrplay>${icon('play')} Nghe mẫu phần A</button><button class="pill" data-open="${ep.id}:${i}">Mở bài học ›</button></div></div></div>
+    ${fold('tips', 'Gợi ý quay', `<ul class="tips">
+      <li>Quay dọc 9:16 (TikTok/Reels). Nửa trên là tranh cảnh ${i + 1}, nửa dưới là bạn; hoặc cầm điện thoại mở app và chỉ vào từng số.</li>
+      <li>Nói chậm, nghỉ khoảng 1 giây giữa các câu. Phụ đề: chữ Hán + pinyin, tiếng Việt nhỏ bên dưới.</li>
+      <li>Lần đầu cứ đọc theo kịch bản (nút <b>Nhắc chữ</b>). Lần sau bấm <b>Aa → Luyện nói</b> để ẩn chữ, chỉ nhìn tranh và số để nói.</li>
+      <li>Ở các câu dài của phần từ mới, có thể ngừng 2 giây cho người xem nói theo.</li></ul>`)}
+    ${fold('sA', `A · Kể theo tranh · ${A.length} câu`, `<ol class="srl">${A.map(r => row(r, ++n)).join('')}</ol>`)}
+    ${fold('sB', `B · Từ mới · ${sc.vocab.length} từ`, `<div class="stack" style="gap:10px">${vocabBlocks}</div>`)}
+    ${fold('sC', 'C · Kết', `<ol class="srl">${C.map(r => row(r, ++n)).join('')}</ol>`)}
+  </div>`;
+  const cur = main().querySelector('.dot[aria-current="true"]'); if (cur) cur.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+/* Teleprompter */
+const TP = { on: false, raf: 0, last: 0, speed: 2, size: 1, py: true, cue: true };
+const TP_SPD = [14, 22, 32, 44, 60];
+function openPrompter() {
+  const ep = epById(V.scr.ep) || EPS[0], sc = ep.scenes[V.scr.i], rows = scriptRows(sc);
+  const el = document.createElement('div'); el.className = 'tp'; el.id = 'tp';
+  const head = { A: 'A · Kể theo tranh', B: 'B · Từ mới', C: 'C · Kết' };
+  let prev = '';
+  el.innerHTML = `<div class="tp-scroll" id="tpScroll"><div class="tp-pad"></div>
+    ${rows.map(r => { const h = r.part !== prev ? `<div class="tp-part">${head[r.part]}</div>` : ''; prev = r.part; return `${h}<div class="tp-row${r.word ? ' w' : ''}"><span class="tp-cue">${esc(r.cue)}</span><span class="tp-han">${esc(r.zh)}</span><span class="tp-py">${esc(r.py)}</span></div>`; }).join('')}
+    <div class="tp-end">— Hết —</div><div class="tp-pad"></div></div>
+    <div class="tp-bar">
+      <button class="tp-b" data-tp="close" aria-label="Đóng">${icon('close')}</button>
+      <button class="tp-b" data-tp="slow" aria-label="Chậm hơn">−</button><span class="tp-v" id="tpSpd"></span><button class="tp-b" data-tp="fast" aria-label="Nhanh hơn">+</button>
+      <button class="tp-b main" data-tp="toggle" id="tpGo" aria-label="Chạy / dừng">${icon('play')}</button>
+      <button class="tp-b" data-tp="small" aria-label="Chữ nhỏ">A−</button><button class="tp-b" data-tp="big" aria-label="Chữ to">A+</button>
+      <button class="tp-b t" data-tp="py" aria-pressed="${TP.py}">Pinyin</button><button class="tp-b t" data-tp="cue" aria-pressed="${TP.cue}">Gợi ý</button>
+    </div>`;
+  document.body.appendChild(el); document.body.classList.add('tp-open');
+  tpApply();
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-tp]');
+    if (!b) { if (e.target.closest('.tp-scroll')) tpToggle(); return; }
+    const a = b.dataset.tp;
+    if (a === 'close') { tpClose(); return; }
+    if (a === 'toggle') tpToggle();
+    if (a === 'slow') TP.speed = Math.max(0, TP.speed - 1);
+    if (a === 'fast') TP.speed = Math.min(TP_SPD.length - 1, TP.speed + 1);
+    if (a === 'small') TP.size = Math.max(0.7, +(TP.size - 0.15).toFixed(2));
+    if (a === 'big') TP.size = Math.min(1.8, +(TP.size + 0.15).toFixed(2));
+    if (a === 'py') TP.py = !TP.py;
+    if (a === 'cue') TP.cue = !TP.cue;
+    tpApply();
+  });
+}
+function tpApply() {
+  const el = document.getElementById('tp'); if (!el) return;
+  el.style.setProperty('--tp-size', TP.size);
+  el.classList.toggle('no-py', !TP.py); el.classList.toggle('no-cue', !TP.cue);
+  el.querySelectorAll('[data-tp="py"],[data-tp="cue"]').forEach(b => b.setAttribute('aria-pressed', TP[b.dataset.tp]));
+  document.getElementById('tpSpd').textContent = `${TP.speed + 1}/5`;
+  document.getElementById('tpGo').innerHTML = icon(TP.on ? 'pause' : 'play');
+}
+function tpToggle() {
+  TP.on = !TP.on; tpApply();
+  if (TP.on) { TP.last = performance.now(); TP.acc = 0; const sc = document.getElementById('tpScroll'); TP.acc = sc.scrollTop; TP.raf = requestAnimationFrame(tpStep); } else cancelAnimationFrame(TP.raf);
+}
+function tpStep(now) {
+  const sc = document.getElementById('tpScroll'); if (!sc || !TP.on) return;
+  const dt = Math.min(0.1, (now - TP.last) / 1000); TP.last = now;
+  TP.acc += TP_SPD[TP.speed] * TP.size * dt; sc.scrollTop = TP.acc;
+  if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) { TP.on = false; tpApply(); return; }
+  TP.raf = requestAnimationFrame(tpStep);
+}
+function tpClose() { TP.on = false; cancelAnimationFrame(TP.raf); const el = document.getElementById('tp'); el && el.remove(); document.body.classList.remove('tp-open'); }
+
+/* ---------- Nghe chép tab ---------- */
+function renderDict() {
+  setTab('dict');
+  if (!V.dz) V.dz = { ep: (S.last && S.last.ep) || (EPS[0] && EPS[0].id), part: null };
+  const ep = epById(V.dz.ep) || EPS[0];
+  const lines = trLines(ep);
+  if (!lines.length) { setTop('Nghe chép', ep.zh, false); main().innerHTML = `<div class="card">Tập này chưa có lời thoại để nghe chép.</div>`; return; }
+  const parts = [{ key: 'all', zh: '全集', vi: 'Cả tập', from: 0, to: lines.length }, ...(ep.parts || [])];
+  if (V.dz.part) {
+    const p = parts.find(x => x.key === V.dz.part);
+    setTop('Nghe chép', `${p.vi} · ${p.to - p.from} câu`, () => { V.dz.part = null; go('dict'); });
+    main().innerHTML = `<div class="stack"><div id="dzHost"></div></div>`;
+    dzMount({ key: `${ep.id}:dz:${p.key}`, lines: lines.slice(p.from, p.to), video: ep.video, host: document.getElementById('dzHost') });
+    return;
+  }
+  setTop('Nghe chép chính tả', `${ep.zh} · ${lines.length} câu`, false);
+  const row = p => { const key = `${ep.id}:dz:${p.key}`, n = p.to - p.from, g = dzGood(key), d = dzDone(key);
+    return `<button class="dz-part" data-dzpart="${p.key}"><span class="t"><b class="han nm">${esc(p.zh)}</b><span class="muted small">${esc(p.vi)} · ${n} câu</span>
+      <span class="bar-track"><span class="bar-fill" style="display:block;width:${g / n * 100}%"></span></span></span><span class="dz-pc">${d ? `${g}/${n}` : 'Bắt đầu'}</span>${icon('next')}</button>`; };
+  main().innerHTML = `<div class="stack">
+    ${EPS.length > 1 ? `<select class="select" id="dzEp" aria-label="Tập">${EPS.map(e => `<option value="${e.id}"${e.id === ep.id ? ' selected' : ''}>EP${String(e.no).padStart(2, '0')} · ${esc(e.zh)}</option>`).join('')}</select>` : ''}
+    <div class="card dz-intro"><b>Nghe từng câu trong video rồi gõ lại</b>
+      <ol class="howto"><li>Bấm <b>Nghe</b> (hoặc phím Ctrl). Chỉnh tốc độ 0.5× / 0.75× nếu nhanh quá.</li>
+      <li>Gõ chữ Hán hoặc pinyin (không cần dấu) → <b>Kiểm tra</b> (Enter).</li>
+      <li>Chữ đúng hiện xanh, chỗ sai/thiếu hiện vạch. Kẹt thì bấm <b>Gợi ý</b> để mở thêm 1 chữ.</li></ol>
+      <p class="muted small" style="margin:0">Lời thoại lấy từ phụ đề video của kênh ${esc(ep.source)}. Cần có mạng để phát giọng video; khi không có mạng app dùng giọng máy.</p></div>
+    <div class="dz-parts">${row(parts[0])}</div>
+    <div class="sec-h" style="margin:2px 0 -4px"><h3>Theo đoạn</h3></div>
+    <div class="dz-parts">${parts.slice(1).map(row).join('')}</div></div>`;
 }
 
 /* ---------- events ---------- */
@@ -353,9 +824,40 @@ document.addEventListener('click', async e => {
   const d = b.dataset;
   if (d.narr) { setNarr(d.narr); return; }
   if (d.say) { b.classList.add('playing'); say(d.say, () => b.classList.remove('playing')); return; }
-  if (b.id === 'tbBack') { go('home'); return; }
+  if (b.id === 'tbBack') { if (typeof V.back === 'function') V.back(); else go('home'); return; }
+  if (d.foldt) { setFold(d.foldt, !isShut(d.foldt)); save(); return; }
+  if (d.foldall !== undefined) { document.querySelectorAll('[data-fold]').forEach(x => setFold(x.dataset.fold, d.foldall === '1')); save(); return; }
+  if (d.toscript !== undefined) { go('script', { scr: { ep: V.ep.id, i: +d.toscript } }); return; }
+  if (b.hasAttribute('data-dzscene')) {
+    const ep = V.ep, sc = ep.scenes[V.scene];
+    dzMount({ key: `${ep.id}:${sc.key}:dz:${S.stab}`, lines: sceneDzLines(sc, S.stab), video: ep.video, host: $('#dzScene') });
+    dzPlay(); const ta = $('#dzIn'); ta && ta.focus({ preventScroll: true }); return;
+  }
+  if (d.dz) { dzAct(d.dz); return; }
+  if (d.dzjump !== undefined) { dzJump(+d.dzjump); return; }
+  if (d.dzsrc) {
+    S.dz.src = d.dzsrc; save(); dzStop();
+    document.querySelectorAll('[data-dzsrc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dzsrc === S.dz.src));
+    const w = document.querySelector('.yt-wrap'); if (w) w.hidden = S.dz.src !== 'yt';
+    const c = document.querySelector('.dz-cv'); if (c) c.hidden = S.dz.cover || S.dz.src !== 'yt';
+    dzYt(); return;
+  }
+  if (d.dzspd) { setSpeed(+d.dzspd, true); save(); return; }
+  if (d.dzstep) { setSpeed(S.dz.speed + 0.05 * +d.dzstep, true); save(); return; }
+  if (d.dzmode) { S.dz.mode = d.dzmode; save(); document.querySelectorAll('[data-dzmode]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dzmode === S.dz.mode)); if (D) { D.res = null; D.input = ''; D.hints = 0; dzRender(); } return; }
+  if (d.dzpart) { V.dz.part = d.dzpart; go('dict'); return; }
+  if (d.scr !== undefined) { V.scr.i = +d.scr; go('script'); return; }
+  if (b.hasAttribute('data-prompt')) { openPrompter(); return; }
+  if (b.hasAttribute('data-scrplay')) {
+    if (b.classList.contains('on')) { stopSpeech(); b.classList.remove('on'); b.innerHTML = `${icon('play')} Nghe mẫu phần A`; return; }
+    const ep = epById(V.scr.ep), rows = scriptRows(ep.scenes[V.scr.i]).filter(r => r.part === 'A'), tok = ++speakToken;
+    b.classList.add('on'); b.innerHTML = `${icon('stop')} Dừng`;
+    const els = document.querySelectorAll('.srl .sr');
+    const step = k => { els.forEach(x => x.classList.remove('now')); if (tok !== speakToken || k >= rows.length) { b.classList.remove('on'); b.innerHTML = `${icon('play')} Nghe mẫu phần A`; return; } els[k] && els[k].classList.add('now'); say(rows[k].zh, () => setTimeout(() => step(k + 1), 450)); };
+    step(0); return;
+  }
   if (b.id === 'tbAa') { openSettings(); return; }
-  if (d.tab) { go(d.tab === 'learn' ? 'home' : d.tab); return; }
+  if (d.tab) { if (d.tab === 'dict' && V.dz) V.dz.part = null; go(d.tab === 'learn' ? 'home' : d.tab); return; }
   if (d.ep) { const ep = epById(d.ep); const s = S.last && S.last.ep === ep.id ? S.last.scene : 0; go('scene', { ep, scene: s }); return; }
   if (b.hasAttribute('data-resume')) { go('scene', { ep: epById(S.last.ep), scene: S.last.scene }); return; }
   if (d.open) { const [id, k] = d.open.split(':'); go('scene', { ep: epById(id), scene: +k }); return; }
@@ -365,6 +867,7 @@ document.addEventListener('click', async e => {
     stopSpeech(); S.stab = d.stab; save();
     document.querySelectorAll('[data-stab]').forEach(x => { x.setAttribute('aria-pressed', x.dataset.stab === S.stab); x.setAttribute('aria-selected', x.dataset.stab === S.stab); });
     $('#scriptList').innerHTML = linesHTML(V.ep.scenes[V.scene], V.ep);
+    dzStop(); D = null; const dzs = $('#dzScene'); if (dzs) dzs.innerHTML = dzStartHTML(V.ep, V.ep.scenes[V.scene]);
     const n = document.querySelector('.orig-note'); if (n) n.hidden = S.stab !== 'orig';
     return;
   }
@@ -393,20 +896,26 @@ document.addEventListener('click', async e => {
     const id = b.closest('[data-reset]').dataset.reset;
     Object.keys(S.done).forEach(k => k.startsWith(id + ':') && delete S.done[k]);
     Object.keys(S.words).forEach(k => k.startsWith(id + ':') && delete S.words[k]);
+    Object.keys(S.dzp).forEach(k => k.startsWith(id + ':') && delete S.dzp[k]);
     save(); for (const k of await DB.keys()) if (String(k).startsWith(id + ':')) await DB.del(k);
     toast('Đã xoá tiến độ'); renderStats(); return;
   }
 });
 document.addEventListener('click', e => { const f = e.target.closest('#fc'); if (f && !e.target.closest('button')) { V.cards.flip = !V.cards.flip; f.classList.toggle('flip', V.cards.flip); } });
+document.addEventListener('input', e => { if (e.target.id === 'dzSpd') setSpeed(e.target.value, false); });
 document.addEventListener('change', e => {
   if (e.target.id === 'fcDeck') { V.cards.deck = e.target.value; buildDeck(); renderCards(); }
   if (e.target.id === 'fcEp') { V.cards.ep = e.target.value; V.cards.deck = 'all'; buildDeck(); renderCards(); }
+  if (e.target.id === 'dzRep') { S.dz.rep = +e.target.value; save(); }
+  if (e.target.id === 'dzSpd') { setSpeed(e.target.value, true); save(); }
+  if (e.target.id === 'dzEp') { V.dz = { ep: e.target.value, part: null }; go('dict'); }
+  if (e.target.id === 'scrEp') { V.scr = { ep: e.target.value, i: 0 }; go('script'); }
 });
 // swipe between scenes
 let sx = 0, sy = 0, st = 0;
 document.addEventListener('touchstart', e => { if (V.view !== 'scene') return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY; st = Date.now(); }, { passive: true });
 document.addEventListener('touchend', e => {
-  if (V.view !== 'scene' || e.target.closest('.dots, audio')) return;
+  if (V.view !== 'scene' || e.target.closest('.dots, audio, .dz, textarea, .gram')) return;
   const p = e.changedTouches[0], dx = p.clientX - sx, dy = p.clientY - sy;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - st < 700) {
     const k = V.scene + (dx < 0 ? 1 : -1);
@@ -414,6 +923,14 @@ document.addEventListener('touchend', e => {
   }
 }, { passive: true });
 document.addEventListener('keydown', e => {
+  if (D && document.getElementById('dzBody')) {
+    if (e.key === 'Control' && !e.repeat) { e.preventDefault(); dzAct('play'); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && (e.target.id === 'dzIn' || !e.target.closest('input, select, textarea, button'))) {
+      e.preventDefault(); if ($('#dzIn')) dzAct('check'); else if ($('[data-dz="next"]')) dzAct('next'); return;
+    }
+  }
+  if (document.getElementById('tp') && e.key === ' ') { e.preventDefault(); tpToggle(); return; }
+  if (document.getElementById('tp') && e.key === 'Escape') { tpClose(); return; }
   if (V.view !== 'scene' || e.target.closest('input, select, textarea')) return;
   if (e.key === 'ArrowRight' && V.scene < V.ep.scenes.length - 1) go('scene', { scene: V.scene + 1, dir: 'r' });
   if (e.key === 'ArrowLeft' && V.scene > 0) go('scene', { scene: V.scene - 1, dir: 'l' });

@@ -46,23 +46,29 @@ Tốc độ đọc chỉnh trong nút **Aa** của app.
 
 ## 4. Các tính năng
 
-- **Bài học**: chọn tập → vuốt trái/phải để chuyển cảnh. Mỗi cảnh có tranh đánh số, lời kể theo tranh (nghe từng câu hoặc cả đoạn), mẫu câu và từ mới với chuỗi câu ví dụ mở rộng dần.
+- **Các tập**: EP01 *我的早上* (Buổi sáng của tôi), EP02 *做早餐* (Làm bữa sáng), EP03 *欢迎来我家* (Mời vào nhà tôi).
+- **Số trên tranh**: đánh theo thứ tự đồ vật xuất hiện trong lời kể theo tranh (câu đầu nhắc tới gì thì số ① là cái đó).
+- **Bài học**: chọn tập → vuốt trái/phải để chuyển cảnh. Mỗi cảnh có tranh đánh số và các mục *Lời kể, Nghe chép, Ghi âm, Ngữ pháp, Từ mới*. Chạm tiêu đề mục để thu gọn/mở; nút **Mở hết / Thu gọn hết** ở dưới tranh. App nhớ mục nào đang mở.
 - **Lời kể**: 2 tab *Lời kể theo tranh* (tự viết) và *Lời thoại gốc* (chép từ video, mỗi câu có nút ▸ mở đúng đoạn trong video). Hàng nút 汉字 / Pinyin / Tiếng Việt ẩn/hiện từng lớp cho cả đoạn, ẩn được tối đa 2/3.
-- **Tranh**: vẽ tay theo đúng bối cảnh trong video (phòng ngủ, cửa sổ lớn, phòng tắm, bếp, máy lọc nước, sofa…). Nhân vật là bé gái tóc ngắn mái bằng, váy xanh cốm, luôn quay mặt ra phía trước; mèo con lông xù cam trắng; hành động được vẽ trực tiếp thay cho mũi tên, ký hiệu.
-- **Nút Aa**: bật/tắt riêng **Chữ Hán**, **Pinyin**, **Tiếng Việt**. Phần bị ẩn hiện thành vạch xám, chạm vào để xem nhanh. Có các chế độ nhanh:
-  - Luyện nói: ẩn hết, riêng lời kể chỉ còn tiếng Việt làm gợi ý.
-  - Luyện đọc: chỉ hiện chữ Hán.
-  - Luyện dịch: chỉ hiện tiếng Việt.
-- **Ghi âm**: trong mỗi cảnh, bấm nút đỏ, tự kể lại, rồi bấm dừng. Nghe lại giọng mình và so với giọng mẫu. Lần đầu dùng, iPhone sẽ hỏi quyền micro, bạn chọn **Cho phép**.
+- **Nghe chép trong cảnh**: chép lại tab lời kể đang chọn. Lời kể theo tranh dùng giọng máy; lời thoại gốc dùng giọng trong video.
+- **Ngữ pháp**: 3–4 điểm ngữ pháp lấy từ lời kể của cảnh. Mỗi điểm có công thức, giải thích, câu trong lời kể (tô đỏ chỗ cần chú ý) và ví dụ có chữ Hán, pinyin, tiếng Việt, nút nghe.
+- **Tab Nghe chép** (giống dailydictation): toàn bộ phụ đề của video từng tập (EP01: 155 câu, EP02: 160 câu, EP03: 217 câu), chia theo Mở đầu, từng cảnh, Kết, hoặc làm cả tập.
+  - Bấm **Nghe** (hoặc phím Ctrl) để phát đúng câu đó trong video. Chỉnh tốc độ bằng thanh kéo (0.3×–1.5×, nút −/+) hoặc các nút nhanh 0.5×…1.25×, chọn phát 1–3 lần.
+  - Gõ chữ Hán hoặc pinyin (không cần dấu, gõ số thanh cũng được) → **Kiểm tra** (Enter). Chữ đúng hiện xanh, chỗ sai/thiếu hiện vạch, chữ gõ thừa bị gạch.
+  - **Gợi ý** mở thêm 1 chữ, **Đáp án** hiện cả câu kèm pinyin và nghĩa, **Bỏ qua** sang câu sau. Hết phần có bảng kết quả, nút làm lại các câu chưa đúng và toàn bộ lời thoại.
+  - Video được che sẵn để không lộ phụ đề (bấm *Hiện video* nếu muốn xem). Lần đầu trên iPhone có thể cần chạm ▶ trên video một lần thì nút Nghe mới phát được tiếng. Cần có mạng để phát giọng video; không có mạng thì chọn *Giọng máy*.
+- **Tab Kịch bản**: kịch bản quay video luyện nói cho từng cảnh, gồm *A · Kể theo tranh* (mỗi câu có gợi ý động tác: chỉ số nào trên tranh, làm động tác gì), *B · Từ mới* (đọc từ 2 lần rồi nói từng bước từ cụm từ đến câu dài) và *C · Kết*.
+  - **Nhắc chữ khi quay**: màn hình đen chữ to, tự cuộn. Chỉnh tốc độ, cỡ chữ, bật/tắt pinyin và gợi ý động tác. Chạm vào chữ để dừng/chạy.
+  - **Nghe mẫu phần A**: nghe giọng máy đọc lần lượt phần kể theo tranh.
 - **Thẻ từ**: lật thẻ, chọn mặt trước là chữ Hán, pinyin hoặc tiếng Việt. Đánh dấu "Đã thuộc / Chưa thuộc", rồi chọn bộ "Chỉ từ chưa thuộc" để ôn lại.
-- **Tiến độ**: xem số cảnh đã luyện, số từ đã thuộc và số bản ghi âm.
+- **Tiến độ**: xem số cảnh đã luyện, số từ đã thuộc, số câu đã chép đúng (video và lời kể từng cảnh) và số bản ghi âm.
 
 Tiến độ và bản ghi âm **chỉ lưu trên iPhone đó**. Xoá dữ liệu Safari hoặc gỡ app sẽ mất tiến độ.
 
 ## 5. Thêm tập mới (EP02, EP03…)
 
 1. Nhờ Claude: *"Làm dữ liệu EP02 cho app 看图说话 từ video <link>, cùng định dạng ep01.js"*.
-   Mỗi cảnh có lời kể tự viết theo tranh và lời thoại gốc của video. Câu ví dụ cho từ mới là một chuỗi 3–6 bước, câu sau mở rộng từ câu trước.
+   Mỗi cảnh có lời kể tự viết theo tranh, lời thoại gốc, ghi chú ngữ pháp và kịch bản quay video; cả tập có toàn bộ phụ đề kèm mốc thời gian để nghe chép. Câu ví dụ cho từ mới là một chuỗi 3–6 bước, câu sau mở rộng từ câu trước.
 2. Đặt file `ep02.js` vào thư mục `episodes/`.
 3. Mở `episodes/index.js`, thêm tên file: `var EPISODE_FILES = ['ep01.js', 'ep02.js'];`
 4. Mở `sw.js`, đổi dòng `VERSION` thành giá trị mới (ví dụ thêm ngày), để iPhone biết là có bản mới.
@@ -70,13 +76,17 @@ Tiến độ và bản ghi âm **chỉ lưu trên iPhone đó**. Xoá dữ liệ
    File trùng tên sẽ được ghi đè. Đợi 1–2 phút để Pages cập nhật.
 6. Trên iPhone, mở app khi có mạng. Nếu chưa thấy tập mới, đóng hẳn app rồi mở lại.
 
+## Cập nhật bản mới lên GitHub
+
+Khi có bản mới (như bản này): vào repo → **Add file → Upload files** → kéo thả `app.js`, `app.css`, `index.html`, `sw.js` và cả thư mục `episodes` → **Commit changes**. Đợi 1–2 phút, rồi mở app trên iPhone khi có mạng; nếu chưa thấy thay đổi, đóng hẳn app rồi mở lại.
+
 ## Cấu trúc thư mục
 
 ```
 index.html            khung app
 app.css / app.js      giao diện và chức năng
 episodes/index.js     danh sách các tập
-episodes/ep01.js      dữ liệu tập 1 (tranh, lời kể, từ mới)
+episodes/ep01.js      dữ liệu tập 1 (tranh, lời kể, ngữ pháp, từ mới, kịch bản, phụ đề nghe chép)
 sw.js                 bộ nhớ offline
 manifest.webmanifest  thông tin cài đặt (tên, icon)
 icons/  fonts/        icon app và font
@@ -84,4 +94,4 @@ icons/  fonts/        icon app và font
 
 ## Ghi chú bản quyền
 
-- Tab *Lời thoại gốc* chép từ video của kênh Zhangkai Chinese, chỉ dùng để học cá nhân. Nếu đưa app lên host công khai, nội dung này cũng công khai theo.
+- Tab *Lời thoại gốc* và phần *Nghe chép* dùng phụ đề chép từ video của kênh Zhangkai Chinese, chỉ dùng để học cá nhân. Nếu đưa app lên host công khai, nội dung này cũng công khai theo.

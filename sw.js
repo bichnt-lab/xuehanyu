@@ -1,5 +1,5 @@
 /* Offline cache. Đổi VERSION mỗi khi cập nhật nội dung để iPhone tải bản mới. */
-const VERSION = 'ktsh-2026-12-03h';
+const VERSION = 'ktsh-2026-12-04c';
 importScripts('episodes/index.js');
 const ASSETS = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'episodes/index.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',

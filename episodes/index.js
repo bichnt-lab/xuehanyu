@@ -1,3 +1,3 @@
-/* Danh sách các tập. Thêm tập mới: thêm tên file vào EPISODE_FILES. EPISODE_ASSETS dành cho ảnh dùng chung nếu sau này cần. */
-var EPISODE_FILES = ['ep01.js'];
+/* Danh sách các tập. Thêm tập mới: đặt file vào thư mục này rồi thêm tên vào đây. */
+var EPISODE_FILES = ["ep01.js","ep02.js","ep03.js"];
 var EPISODE_ASSETS = [];
